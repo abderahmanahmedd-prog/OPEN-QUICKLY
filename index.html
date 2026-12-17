@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Digital bouquet</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      background: #000;
+      font-family: system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+      isolation: isolate;
+    }
+
+    .scene::before {
+      position: absolute;
+      z-index: 0;
+      inset: -5%;
+      background: url("reel-poster.jpg") center 45% / cover no-repeat;
+      content: "";
+      filter: blur(42px) brightness(0.58) saturate(1.25);
+      transform: scale(1.08);
+    }
+
+    .video-frame {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: 50%;
+      width: min(100vw, 90vh);
+      height: min(100vh, 111.1111vw);
+      overflow: hidden;
+      background: transparent;
+      transform: translate(-50%, -50%) scale(var(--zoom, 1));
+      transform-origin: center;
+      transition: transform 160ms ease-out;
+      will-change: transform;
+      mix-blend-mode: screen;
+    }
+
+    .reel {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      background: transparent;
+    }
+
+    .scene.fill-mode .video-frame {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: scale(var(--zoom, 1));
+    }
+
+    .scene.fill-mode .reel {
+      object-position: center 32%;
+    }
+
+    .lower-mask {
+      display: none;
+      position: absolute;
+      inset: 62.5% 0 0;
+      background: #000;
+      pointer-events: none;
+    }
+
+    @media (orientation: portrait) {
+      .scene.fill-mode .lower-mask {
+        display: block;
+      }
+    }
+
+    .toolbar {
+      position: absolute;
+      z-index: 2;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: calc(100vw - 24px);
+      padding: 10px 14px;
+      border: 1px solid rgb(255 255 255 / 18%);
+      border-radius: 999px;
+      background: rgb(18 18 18 / 76%);
+      box-shadow: 0 8px 32px rgb(0 0 0 / 35%);
+      color: #fff;
+      transform: translateX(-50%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .toolbar button {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: rgb(255 255 255 / 10%);
+      color: inherit;
+      font: inherit;
+      font-size: 21px;
+      cursor: pointer;
+    }
+
+    .toolbar button:hover {
+      background: rgb(255 255 255 / 20%);
+    }
+
+    .toolbar button:focus-visible,
+    .toolbar input:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .zoom-slider {
+      width: clamp(90px, 18vw, 220px);
+      accent-color: #fff;
+      cursor: pointer;
+    }
+
+    .zoom-value {
+      min-width: 46px;
+      color: #eee;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .toolbar .fullscreen-button {
+      width: auto;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 520px) {
+      .toolbar {
+        gap: 8px;
+        padding: 8px 10px;
+      }
+
+      .zoom-slider {
+        width: clamp(70px, 22vw, 120px);
+      }
+
+      .toolbar .fullscreen-button {
+        width: 38px;
+        padding: 0;
+        font-size: 0;
+      }
+
+      .toolbar .fullscreen-button::before {
+        content: "⛶";
+        font-size: 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .video-frame {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene fill-mode" aria-label="Animated flower bouquet">
+    <div class="video-frame" id="video-frame">
+      <video class="reel" autoplay muted loop playsinline preload="auto" poster="reel-poster.jpg" aria-label="Flower bouquet animation">
+        <source src="reel.mp4" type="video/mp4">
+      </video>
+      <div class="lower-mask" aria-hidden="true"></div>
+    </div>
+
+    <nav class="toolbar" aria-label="Video zoom controls">
+      <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out (−)">−</button>
+      <input class="zoom-slider" id="zoom-slider" type="range" min="0.5" max="3.2" step="0.05" value="1" aria-label="Zoom level">
+      <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+      <output class="zoom-value" id="zoom-value" for="zoom-slider">100%</output>
+      <button id="fit-view" type="button" aria-label="Fit bouquet" title="Show the full bouquet">Fit</button>
+      <button id="fill-view" type="button" aria-label="Fill screen" title="Fill the screen">Fill</button>
+      <button class="fullscreen-button" id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen (F)">Fullscreen</button>
+    </nav>
+  </main>
+  <script>
+    (() => {
+      const frame = document.getElementById("video-frame");
+      const slider = document.getElementById("zoom-slider");
+      const value = document.getElementById("zoom-value");
+      const scene = document.querySelector(".scene");
+      const fullscreenButton = document.getElementById("fullscreen");
+
+      function setZoom(next) {
+        const zoom = Math.min(Number(slider.max), Math.max(Number(slider.min), next));
+        slider.value = String(zoom);
+        frame.style.setProperty("--zoom", zoom);
+        value.value = `${Math.round(zoom * 100)}%`;
+      }
+
+      document.getElementById("zoom-in").addEventListener("click", () => {
+        setZoom(Number(slider.value) + 0.15);
+      });
+
+      document.getElementById("zoom-out").addEventListener("click", () => {
+        setZoom(Number(slider.value) - 0.15);
+      });
+
+      document.getElementById("fit-view").addEventListener("click", () => {
+        scene.classList.remove("fill-mode");
+        setZoom(1);
+      });
+
+      document.getElementById("fill-view").addEventListener("click", () => {
+        scene.classList.add("fill-mode");
+        setZoom(1);
+      });
+
+      slider.addEventListener("input", () => {
+        setZoom(Number(slider.value));
+      });
+
+      fullscreenButton.addEventListener("click", async () => {
+        try {
+          if (document.fullscreenElement) {
+            await document.exitFullscreen();
+          } else {
+            await scene.requestFullscreen();
+          }
+        } catch {
+          value.value = "Unavailable";
+        }
+      });
+
+      document.addEventListener("fullscreenchange", () => {
+        const isFullscreen = Boolean(document.fullscreenElement);
+        fullscreenButton.textContent = isFullscreen ? "Exit full screen" : "Fullscreen";
+        fullscreenButton.setAttribute("aria-label", isFullscreen ? "Exit fullscreen" : "Enter fullscreen");
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "+" || event.key === "=") {
+          setZoom(Number(slider.value) + 0.15);
+        }
+        if (event.key === "-") {
+          setZoom(Number(slider.value) - 0.15);
+        }
+        if (event.key === "0") {
+          setZoom(1);
+        }
+        if (event.key.toLowerCase() === "f") fullscreenButton.click();
+      });
+
+      scene.addEventListener("wheel", (event) => {
+        if (!event.ctrlKey) return;
+        event.preventDefault();
+        setZoom(Number(slider.value) + (event.deltaY < 0 ? 0.1 : -0.1));
+      }, { passive: false });
+
+      setZoom(1);
+    })();
+  </script>
+</body>
+</html>
